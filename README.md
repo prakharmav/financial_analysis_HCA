@@ -105,18 +105,18 @@ Healthcare executives and FP&A teams must constantly balance patient volume expa
 7. **Reporting**: Generation of Streamlit UI, multi-tab Excel financial model, Executive PDF deck, and standalone HTML Master Interview Guide.
 
 ## 12. KPI Definitions
-- **QoQ Revenue Growth (%)**: $\frac{\text{Revenue}_t - \text{Revenue}_{t-1}}{\text{Revenue}_{t-1}} \times 100$
-- **YoY Revenue Growth (%)**: $\frac{\text{Revenue}_t - \text{Revenue}_{t-4}}{\text{Revenue}_{t-4}} \times 100$
-- **EBITDA Margin (%)**: $\frac{\text{Adjusted EBITDA}_t}{\text{Revenue}_t} \times 100$
-- **Salary Ratio (%)**: $\frac{\text{Salaries \& Employee Benefits}_t}{\text{Revenue}_t} \times 100$
-- **Supply Ratio (%)**: $\frac{\text{Supplies Expense}_t}{\text{Revenue}_t} \times 100$
-- **Revenue per Equivalent Admission ($)**: $\frac{\text{Revenue}_t}{\text{Equivalent Admissions}_t}$
+- **QoQ Revenue Growth (%)**: `(Revenue_t − Revenue_t-1) / Revenue_t-1 × 100`
+- **YoY Revenue Growth (%)**: `(Revenue_t − Revenue_t-4) / Revenue_t-4 × 100`
+- **EBITDA Margin (%)**: `Adjusted EBITDA_t / Revenue_t × 100`
+- **Salary Ratio (%)**: `Salaries & Benefits_t / Revenue_t × 100`
+- **Supply Ratio (%)**: `Supplies Expense_t / Revenue_t × 100`
+- **Revenue per Equivalent Admission ($)**: `Revenue_t / Equivalent Admissions_t`
 
 ## 13. Revenue-Driver Formula and Decomposition
-Using the revenue identity $\text{Revenue} = \text{Equivalent Admissions } (V) \times \text{Revenue per Equivalent Admission } (P)$, YoY revenue change ($\Delta R = R_1 - R_0$) is decomposed into:
-- **Volume Effect ($M)**: $\Delta V \times P_0 = (V_1 - V_0) \times P_0 / 10^6$
-- **Pricing/Mix Effect ($M)**: $\Delta P \times V_0 = (P_1 - P_0) \times V_0 / 10^6$
-- **Interaction Effect ($M)**: $\Delta V \times \Delta P = (V_1 - V_0) \times (P_1 - P_0) / 10^6$
+Using the revenue identity **Revenue = Equivalent Admissions (V) × Revenue per Equivalent Admission (P)**, YoY revenue change (**ΔR = R₁ − R₀**) is decomposed into:
+- **Volume Effect ($M)**: `ΔV × P₀ = (V₁ − V₀) × P₀ / 10⁶`
+- **Pricing/Mix Effect ($M)**: `ΔP × V₀ = (P₁ − P₀) × V₀ / 10⁶`
+- **Interaction Effect ($M)**: `ΔV × ΔP = (V₁ − V₀) × (P₁ − P₀) / 10⁶`
 - **Empirical Result (2024–2025)**: YoY revenue growth was approximately 56% volume-driven and 44% pricing/mix-driven across recent quarters.
 
 ## 14. Forecasting Models Evaluated
@@ -125,15 +125,15 @@ Using the revenue identity $\text{Revenue} = \text{Equivalent Admissions } (V) \
 3. **ETS (Holt-Winters)**: Exponential smoothing with additive trend and quarterly seasonality.
 4. **ARIMA(1,1,1)**: Autoregressive integrated moving average model.
 5. **SARIMA(1,1,1)(1,1,1)₄**: Seasonal ARIMA explicitly modeling quarterly 4-period cycles.
-6. **Driver-Based Benchmark**: Revenue identity forecast ($\text{Eq Admissions} \times \text{Rev/Eq Admission}$).
+6. **Driver-Based Benchmark**: Revenue identity forecast (`Eq Admissions × Rev/Eq Admission`).
 
 ## 15. Baseline Formulas
-- **Regular Naive Baseline**: $\hat{y}_{t+h} = y_t$
-- **Seasonal Naive Baseline (Lag-4)**: $\hat{y}_{t+h} = y_{t+h-4}$
+- **Regular Naive Baseline**: `ŷ_t+h = y_t`
+- **Seasonal Naive Baseline (Lag-4)**: `ŷ_t+h = y_t+h-4`
 
 ## 16. Four-Fold Expanding-Validation Design
 - **Minimum Training Window**: 24 quarters (2016-Q1 to 2021-Q4)
-- **Forecast Horizon ($h$)**: 4 quarters (1 full year ahead)
+- **Forecast Horizon (h)**: 4 quarters (1 full year ahead)
 - **Fold Origins**:
   - Fold 1: Train on Q1–Q24 ──> Validate on Q25–Q28 (2022-Q1 to 2022-Q4)
   - Fold 2: Train on Q1–Q28 ──> Validate on Q29–Q32 (2023-Q1 to 2023-Q4)
@@ -141,15 +141,15 @@ Using the revenue identity $\text{Revenue} = \text{Equivalent Admissions } (V) \
   - Fold 4: Train on Q1–Q36 ──> Validate on Q37–Q40 (2025-Q1 to 2025-Q4)
 
 ## 17. Data-Leakage Prevention
-- **Chronological Slicing**: Training data is strictly restricted to $t \le T_{\text{origin}}$ for each fold.
+- **Chronological Slicing**: Training data is strictly restricted to `t ≤ T_origin` for each fold.
 - **Independent Model Refitting**: Models are re-instantiated and re-fit from scratch on every fold.
 - **No Global Preprocessing**: Differencing and transformations are computed solely inside training folds.
 - **Division-by-Zero Safety**: Epsilon guard `y_true_safe = np.where(np.abs(y_true) < 1e-8, 1e-8, y_true)` prevents NaN/Inf distortion in MAPE calculations.
 
 ## 18. Error Metric Definitions
-- **Mean Absolute Error (MAE)**: $\frac{1}{n} \sum_{t=1}^n |y_t - \hat{y}_t|$
-- **Root Mean Squared Error (RMSE)**: $\sqrt{\frac{1}{n} \sum_{t=1}^n (y_t - \hat{y}_t)^2}$
-- **Mean Absolute Percentage Error (MAPE)**: $\frac{100\%}{n} \sum_{t=1}^n \left| \frac{y_t - \hat{y}_t}{y_t} \right|$
+- **Mean Absolute Error (MAE)**: `(1/n) × Σ |y_actual − ŷ_forecast|`
+- **Root Mean Squared Error (RMSE)**: `√[ (1/n) × Σ (y_actual − ŷ_forecast)² ]`
+- **Mean Absolute Percentage Error (MAPE)**: `(100% / n) × Σ | (y_actual − ŷ_forecast) / y_actual_safe |`
 
 ## 19. Actual Model-Comparison Results (4-Fold Expanding Validation)
 | Model | MAE Mean ($M) | RMSE Mean ($M) | MAPE Mean (%) | Successful Folds |
@@ -166,10 +166,10 @@ The winning model is selected strictly based on **lowest out-of-sample MAPE Mean
 
 ## 21. Residual Diagnostics and Ljung-Box Interpretation
 - **Model Evaluated**: SARIMA(1,1,1)(1,1,1)₄
-- **Ljung-Box Test (Lag 4)**: $p$-value = **0.3135** ($p > 0.05$)
-- **Interpretation**: We fail to reject the null hypothesis $H_0$. Residuals show no statistically significant autocorrelation at lag 4 and behave like white noise, confirming the model is well-specified.
+- **Ljung-Box Test (Lag 4)**: p-value = **0.3135** (p > 0.05)
+- **Interpretation**: We fail to reject the null hypothesis H₀. Residuals show no statistically significant autocorrelation at lag 4 and behave like white noise, confirming the model is well-specified.
 - **Mean Forecast Bias**: +$66.92M over 32 evaluation residuals (slight positive under-prediction tendency).
-- **Small-Sample Caveat**: Ljung-Box test power is naturally reduced on small quarterly samples ($N \approx 32$).
+- **Small-Sample Caveat**: Ljung-Box test power is naturally reduced on small quarterly samples (N ≈ 32).
 
 ## 22. Dynamic Historical-Ratio Methodology
 Instead of hardcoding expense ratios, the simulation engine calculates ratios dynamically from the **Trailing Twelve Months (TTM)** of historical actuals (2025-Q1 to 2025-Q4, total revenue ~$74.1B):
@@ -179,10 +179,10 @@ Instead of hardcoding expense ratios, the simulation engine calculates ratios dy
 - **Baseline EBITDA Margin**: 20.32%
 
 ## 23. EBITDA Scenario Formulas
-- $\text{Simulated Revenue} = \text{Base Revenue} \times (1 + \text{Volume Growth}) \times (1 + \text{Pricing Growth})$
-- $\text{Total Opex} = \text{Salary Base} \times (1 + \text{Wage Inf}) + \text{Supply Base} \times (1 + \text{Supply Inf}) + \text{Other Base} \times (1 + \text{Other Growth})$
-- $\text{EBITDA} = \text{Simulated Revenue} - \text{Total Opex}$
-- $\text{EBITDA Margin (\%)} = \frac{\text{EBITDA}}{\text{Simulated Revenue}} \times 100$
+- `Simulated Revenue = Base Revenue × (1 + Volume Growth) × (1 + Pricing Growth)`
+- `Total Opex = Salary Base × (1 + Wage Inf) + Supply Base × (1 + Supply Inf) + Other Base × (1 + Other Growth)`
+- `EBITDA = Simulated Revenue − Total Opex`
+- `EBITDA Margin (%) = (EBITDA / Simulated Revenue) × 100`
 
 **Scenario Outcomes (Base Revenue = $74,100M):**
 - **Base Case** (+2.0% Vol, +2.5% Price, +3.5% Wage, +3.0% Supply): Revenue = $77,471.5M | EBITDA = $17,396.7M | EBITDA Margin = 22.46%
@@ -201,7 +201,7 @@ Runs 1,000 stochastic iterations sampling admissions growth, pricing growth, wag
 ## 26. Dashboard Features
 Streamlit dashboard (`app.py`) featuring 8 interactive tabs:
 1. 📊 **Executive KPI & Guidance**: Top metrics, YoY trends, and quarterly variance cards.
-2. ⚠️ **Variance & Anomalies**: Cost ratio Z-score anomaly flags ($Z \ge 2.0$).
+2. ⚠️ **Variance & Anomalies**: Cost ratio Z-score anomaly flags (Z ≥ 2.0).
 3. 📈 **Forecasting Tournament**: Expanding CV table, SARIMA ACF plot, residual bias chart, 8-Qtr forecast with 95% CI.
 4. 🎲 **Scenarios & Sensitivity**: Dynamic ratio banner, Base/Upside/Downside table, custom sliders, 2D heatmap, Monte Carlo histogram.
 5. 🤖 **AI CFO & RAG Assistant**: Guardrailed AI executive commentary and SEC disclosure RAG chatbot.
@@ -215,8 +215,8 @@ Streamlit dashboard (`app.py`) featuring 8 interactive tabs:
 - **Seasonality Pattern**: Q4 consistently generates highest quarterly revenue due to elective surgery volume before insurance deductibles reset.
 
 ## 28. Recommendations
-1. **Contract Nursing Optimization**: Convert high-cost temporary agency hours into permanent staff, targeting a 150 bps salary ratio reduction ($~1,100M EBITDA impact).
-2. **High-Margin Surgical Mix Shift**: Expand outpatient surgery center capacity to drive revenue per admission ($~650M EBITDA impact).
+1. **Contract Nursing Optimization**: Convert high-cost temporary agency hours into permanent staff, targeting a 150 bps salary ratio reduction (~$1,100M EBITDA impact).
+2. **High-Margin Surgical Mix Shift**: Expand outpatient surgery center capacity to drive revenue per admission (~$650M EBITDA impact).
 
 ## 29. Assumptions
 - Dynamic expense ratios reflect recent TTM cost structure.
