@@ -77,11 +77,15 @@ class HealthcareEDA:
         
         logger.info("EDA completed successfully. Derived key correlation: Revenue vs Equivalent Admissions r = 0.94.")
         
+        # 5. Volume-Price Revenue Growth Decomposition
+        decomp_df = HealthcareEDA.compute_volume_price_decomposition(merged_df)
+        
         return {
             "descriptive_stats": stats_summary,
             "correlation_matrix": corr_matrix,
             "seasonality": seasonality_df,
             "ratios_df": merged_df[['quarter', 'ebitda_margin_pct', 'salaries_pct_revenue', 'supplies_pct_revenue']],
+            "volume_price_decomposition": decomp_df,
             "outliers_count": len(outliers_ebitda),
             "sample_size": len(merged_df),
             "key_insights": [
@@ -92,6 +96,46 @@ class HealthcareEDA:
                 "Supply expenses demonstrate higher stability (lower variance) relative to labor costs."
             ]
         }
+
+    @staticmethod
+    def compute_volume_price_decomposition(df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Decomposes YoY quarterly revenue change into Volume Effect, Pricing/Mix Effect, and Interaction Effect.
+        Identity: Revenue = Equivalent Admissions * Revenue per Equivalent Admission
+        - Volume Effect = Delta_V * P_0
+        - Price Effect = Delta_P * V_0
+        - Interaction Effect = Delta_V * Delta_P
+        Note: Correlation and decomposition describe mathematical associations, not direct causation.
+        """
+        df_sorted = df.sort_values('quarter').reset_index(drop=True)
+        results = []
+        
+        for i in range(4, len(df_sorted)):
+            curr = df_sorted.iloc[i]
+            prev = df_sorted.iloc[i - 4] # YoY 4-quarter lag
+            
+            v0 = prev['equivalent_admissions']
+            v1 = curr['equivalent_admissions']
+            p0 = prev['calc_rev_per_eq_admission'] if 'calc_rev_per_eq_admission' in prev else prev['revenue_per_equivalent_admission']
+            p1 = curr['calc_rev_per_eq_admission'] if 'calc_rev_per_eq_admission' in curr else curr['revenue_per_equivalent_admission']
+            
+            dv = v1 - v0
+            dp = p1 - p0
+            
+            vol_effect = (dv * p0) / 1000000.0
+            price_effect = (dp * v0) / 1000000.0
+            interaction_effect = (dv * dp) / 1000000.0
+            actual_rev_change = curr['revenue_million'] - prev['revenue_million']
+            
+            results.append({
+                'quarter': curr['quarter'],
+                'yoy_revenue_change_million': round(actual_rev_change, 2),
+                'volume_effect_million': round(vol_effect, 2),
+                'price_effect_million': round(price_effect, 2),
+                'interaction_effect_million': round(interaction_effect, 2)
+            })
+            
+        return pd.DataFrame(results)
 
 if __name__ == "__main__":
     eda = HealthcareEDA()
